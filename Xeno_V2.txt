@@ -1,0 +1,129 @@
+-- Risky's Hub - Xeno Minimal Bootstrap Test v2
+-- Intentionally uses very basic Lua/Luau syntax only.
+
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+
+print("[XENO BOOT] script started")
+
+local player = Players.LocalPlayer
+if not player then
+	warn("[XENO BOOT] LocalPlayer not found")
+	return
+end
+
+print("[XENO BOOT] LocalPlayer =", player.Name)
+
+local parentTarget = nil
+
+-- Prefer gethui if available.
+local okHui, hui = pcall(function()
+	if type(gethui) == "function" then
+		return gethui()
+	end
+	return nil
+end)
+
+if okHui and hui then
+	parentTarget = hui
+	print("[XENO BOOT] using gethui()")
+end
+
+-- Then CoreGui.
+if not parentTarget then
+	local okCore, result = pcall(function()
+		return CoreGui
+	end)
+
+	if okCore and result then
+		parentTarget = result
+		print("[XENO BOOT] using CoreGui")
+	end
+end
+
+-- Final fallback: PlayerGui.
+if not parentTarget then
+	local okPg, pg = pcall(function()
+		return player:WaitForChild("PlayerGui", 5)
+	end)
+
+	if okPg and pg then
+		parentTarget = pg
+		print("[XENO BOOT] using PlayerGui")
+	end
+end
+
+if not parentTarget then
+	warn("[XENO BOOT] no GUI parent available")
+	return
+end
+
+-- Remove old test GUI.
+pcall(function()
+	local old = parentTarget:FindFirstChild("RiskysXenoBootTest")
+	if old then
+		old:Destroy()
+	end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RiskysXenoBootTest"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+
+local frame = Instance.new("Frame")
+frame.Name = "Main"
+frame.Size = UDim2.new(0, 360, 0, 130)
+frame.Position = UDim2.new(0.5, -180, 0.18, 0)
+frame.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 34)
+title.Position = UDim2.new(0, 10, 0, 10)
+title.BackgroundTransparency = 1
+title.Text = "XENO BOOTSTRAP TEST"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.Parent = frame
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 58)
+status.Position = UDim2.new(0, 10, 0, 50)
+status.BackgroundTransparency = 1
+status.TextWrapped = true
+status.Text = "If you can see this, Xeno can execute basic GUI code.\nSend the [XENO BOOT] console lines."
+status.TextColor3 = Color3.fromRGB(200, 200, 210)
+status.Font = Enum.Font.Gotham
+status.TextSize = 14
+status.Parent = frame
+
+local okParent, errParent = pcall(function()
+	gui.Parent = parentTarget
+end)
+
+if not okParent then
+	warn("[XENO BOOT] failed to parent GUI:", errParent)
+
+	-- Last fallback if CoreGui/gethui was blocked.
+	local okFallback, errFallback = pcall(function()
+		gui.Parent = player:WaitForChild("PlayerGui")
+	end)
+
+	if not okFallback then
+		warn("[XENO BOOT] PlayerGui fallback failed:", errFallback)
+		return
+	end
+
+	print("[XENO BOOT] GUI parent fallback = PlayerGui")
+else
+	print("[XENO BOOT] GUI parent success =", parentTarget:GetFullName())
+end
+
+print("[XENO BOOT] SUCCESS - GUI should be visible")
